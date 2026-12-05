@@ -444,8 +444,12 @@ What the notification is able to say, and how it finds the tab:
   click could only bring Ghostty forward, and a tmux session used from another
   machine over ssh would put the banner on a screen nobody is looking at.
   The skip lives in the app (0.12.3 and later): a plugin update alone leaves an
-  older app in place, which still writes the marker, so update the app too
-  (the setup command in [Install](#manual-install) replaces it).
+  older app in place, which still writes the marker, so update the app too,
+  and only the app:
+
+  ```bash
+  curl -fsSL https://github.com/Davie521/ai-ghostty-notifier/releases/latest/download/setup.sh | bash -s -- --no-claude --no-codex
+  ```
 - The resident app uses its own notification identity, exact per-session
   withdrawal, activation events and a menu bar list of waiting sessions.
 - A click's jump is checked, not assumed: after focusing the tab the resident

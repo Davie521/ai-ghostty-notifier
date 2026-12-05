@@ -342,7 +342,11 @@ Codex 的 `config.json` 只贡献 `GHOSTTY_NOTIFY_*` 键；null 值忽略，
   于是永远找不到标签页，标记还会一直留在窗格上。找不到标签页时点通知只能把 Ghostty
   调到前台；而从别的电脑经 ssh 用 tmux 时，通知弹在这台 Mac 上也没人看得到。
   这个跳过写在 App 里（0.12.3 起）：只更新插件、App 还是旧版的话，旧 App 照样会写标记，
-  所以 App 也要更新（用[手动安装](#手动安装)里的安装命令替换）。
+  所以 App 也要更新，而且只更新 App（不动 Claude 和 Codex 的 hook 设置）：
+
+  ```bash
+  curl -fsSL https://github.com/Davie521/ai-ghostty-notifier/releases/latest/download/setup.sh | bash -s -- --no-claude --no-codex
+  ```
 - 常驻 App 使用独立通知身份、按会话精确撤回、应用激活事件和菜单栏待处理列表。
 - 点击后的跳转是核对过的，不是假定的：聚焦标签页之后，常驻进程会回读当前选中的是哪个标签页。
   回读赶在 Ghostty 切换完成之前到达的，会等一小会儿再读一次；选中项确实没动的，会再发一次聚焦命令；
