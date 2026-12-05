@@ -372,7 +372,7 @@ paths and private helper controls are not copied.
 | `GHOSTTY_NOTIFY_NATIVE_APP` | installed app | Environment-only bootstrap override for the native executable's app; not read from Codex config |
 | `GHOSTTY_NOTIFY_MENU_BAR` | `1` | Resident-process setting; false-like values hide its menu bar item |
 | `GHOSTTY_NOTIFY_SPACE_TRAVEL` | switch | Resident-process and `--focus` setting; `walk` makes a jump to another Space press the "Move left/right a space" shortcut instead of switching straight there |
-| `GHOSTTY_NOTIFY_HOOK_DEADLINE` | `12` | Seconds before a hook process gives up and exits successfully; clamped to 1–120. Without the app, the launcher drains its input for at most this long, in whole seconds |
+| `GHOSTTY_NOTIFY_HOOK_DEADLINE` | `12` | Seconds before a hook process gives up and exits successfully; clamped to 1–120. Without the app, the launcher's input drain is bounded by it too. Read from the process environment only: for Codex, `config.json` is read too late for it |
 | `GHOSTTY_NOTIFY_APP_NAME` | `Claude` | App name in Claude notifications; Codex is always `Codex` |
 | `GHOSTTY_NOTIFY_GROUP_PREFIX` | `ghostty-notify` | Group prefix for external-backend delivery and removal; Codex defaults to `codex-ghostty-notify` |
 | `GHOSTTY_NOTIFY_SESSION_DIR` | `<notifications>/ghostty-sessions` | Per-session state; `<notifications>` is `~/.claude/notifications` or `$CODEX_HOME/notifications` |

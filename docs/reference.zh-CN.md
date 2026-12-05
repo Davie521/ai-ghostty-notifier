@@ -282,7 +282,7 @@ Codex 首次安装会从 Claude 设置中复制公开通知偏好，不复制来
 | `GHOSTTY_NOTIFY_NATIVE_APP` | 已安装的 App | 仅环境变量可覆盖入口查找的原生 App，不读取 Codex config 中的此项 |
 | `GHOSTTY_NOTIFY_MENU_BAR` | `1` | 常驻进程自身的设置；false 类值隐藏菜单栏 |
 | `GHOSTTY_NOTIFY_SPACE_TRAVEL` | 直达 | 常驻进程和 `--focus` 模式的设置；`walk` 让跳到别的桌面时按「向左/向右移动一个空间」快捷键一格一格走，而不是一步直达 |
-| `GHOSTTY_NOTIFY_HOOK_DEADLINE` | `12` | hook 进程放弃并以成功状态退出前的秒数；限制在 1–120。没装 App 时，入口脚本读输入最多等这么久（按整秒算） |
+| `GHOSTTY_NOTIFY_HOOK_DEADLINE` | `12` | hook 进程放弃并以成功状态退出前的秒数；限制在 1–120。没装 App 时，入口脚本读输入也受它限制。只从进程环境变量读取：Codex 的 `config.json` 读得太晚，写在那里对它无效 |
 | `GHOSTTY_NOTIFY_APP_NAME` | `Claude` | Claude 通知里显示的应用名；Codex 固定为 `Codex` |
 | `GHOSTTY_NOTIFY_GROUP_PREFIX` | `ghostty-notify` | 外部后端投递与撤回用的分组前缀；Codex 默认 `codex-ghostty-notify` |
 | `GHOSTTY_NOTIFY_SESSION_DIR` | `<notifications>/ghostty-sessions` | 每个会话的状态目录；`<notifications>` 是 `~/.claude/notifications` 或 `$CODEX_HOME/notifications` |

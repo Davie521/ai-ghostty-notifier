@@ -312,9 +312,10 @@ class NativeHookTests(unittest.TestCase):
         """The launcher alone, the app missing, its stdin left open."""
         env = {**self.env, **self.missing_app(), "GHOSTTY_NOTIFY_HOOK_DEADLINE": deadline,
                **(extra or {})}
+        # Unbuffered: nothing is left to flush into a pipe the hook has closed.
         hook = subprocess.Popen(["/bin/bash", str(self.hooks / "ghostty-round-reset.sh")],
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE, env=env)
+                                stderr=subprocess.PIPE, env=env, bufsize=0)
 
         def cleanup():
             if hook.poll() is None:
@@ -338,16 +339,23 @@ class NativeHookTests(unittest.TestCase):
                 hook = self.missing_app_hook(deadline)
                 hook.stdin.write((json.dumps(self.prompt(SID)) + "\n").encode())
                 hook.stdin.flush()
-                if late:
-                    time.sleep(0.65)
-                    hook.stdin.write(b"more\n")
-                    hook.stdin.flush()
+                # Lines keep arriving: no read may restart the clock, and no
+                # whole-second rounding may end it early or late.
+                while late and hook.poll() is None and time.monotonic() - started < 3:
+                    time.sleep(0.25)
+                    try:
+                        hook.stdin.write(b"more\n")
+                        hook.stdin.flush()
+                    except BrokenPipeError:
+                        break
                 try:
                     code = hook.wait(timeout=6)
                 except subprocess.TimeoutExpired:
                     self.fail("the hook was still waiting on an open pipe after 6 seconds")
+                elapsed = time.monotonic() - started
                 self.assertEqual(code, 0, hook.stderr.read())
-                self.assertLess(time.monotonic() - started, 1.5)
+                self.assertGreater(elapsed, 0.9)
+                self.assertLess(elapsed, 1.5)
 
     def test_a_missing_app_drain_survives_errexit(self):
         # SHELLOPTS=errexit is inherited by /bin/bash: end of input must not
