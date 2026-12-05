@@ -282,7 +282,7 @@ Codex 首次安装会从 Claude 设置中复制公开通知偏好，不复制来
 | `GHOSTTY_NOTIFY_NATIVE_APP` | 已安装的 App | 仅环境变量可覆盖入口查找的原生 App，不读取 Codex config 中的此项 |
 | `GHOSTTY_NOTIFY_MENU_BAR` | `1` | 常驻进程自身的设置；false 类值隐藏菜单栏 |
 | `GHOSTTY_NOTIFY_SPACE_TRAVEL` | 直达 | 常驻进程和 `--focus` 模式的设置；`walk` 让跳到别的桌面时按「向左/向右移动一个空间」快捷键一格一格走，而不是一步直达 |
-| `GHOSTTY_NOTIFY_HOOK_DEADLINE` | `12` | hook 进程放弃并以成功状态退出前的秒数；限制在 1–120 |
+| `GHOSTTY_NOTIFY_HOOK_DEADLINE` | `12` | hook 进程放弃并以成功状态退出前的秒数；限制在 1–120。没装 App 时，入口脚本读输入最多等这么久（按整秒算） |
 | `GHOSTTY_NOTIFY_APP_NAME` | `Claude` | Claude 通知里显示的应用名；Codex 固定为 `Codex` |
 | `GHOSTTY_NOTIFY_GROUP_PREFIX` | `ghostty-notify` | 外部后端投递与撤回用的分组前缀；Codex 默认 `codex-ghostty-notify` |
 | `GHOSTTY_NOTIFY_SESSION_DIR` | `<notifications>/ghostty-sessions` | 每个会话的状态目录；`<notifications>` 是 `~/.claude/notifications` 或 `$CODEX_HOME/notifications` |
@@ -341,6 +341,8 @@ Codex 的 `config.json` 只贡献 `GHOSTTY_NOTIFY_*` 键；null 值忽略，
   绑定用的标记是终端标题，tmux 会把它留作窗格自己的标题，只有开了 `set-titles`（默认关）才会传给 Ghostty 标签页，
   于是永远找不到标签页，标记还会一直留在窗格上。找不到标签页时点通知只能把 Ghostty
   调到前台；而从别的电脑经 ssh 用 tmux 时，通知弹在这台 Mac 上也没人看得到。
+  这个跳过写在 App 里（0.12.3 起）：只更新插件、App 还是旧版的话，旧 App 照样会写标记，
+  所以 App 也要更新（用[手动安装](#手动安装)里的安装命令替换）。
 - 常驻 App 使用独立通知身份、按会话精确撤回、应用激活事件和菜单栏待处理列表。
 - 点击后的跳转是核对过的，不是假定的：聚焦标签页之后，常驻进程会回读当前选中的是哪个标签页。
   回读赶在 Ghostty 切换完成之前到达的，会等一小会儿再读一次；选中项确实没动的，会再发一次聚焦命令；

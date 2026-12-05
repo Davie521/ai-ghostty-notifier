@@ -372,7 +372,7 @@ paths and private helper controls are not copied.
 | `GHOSTTY_NOTIFY_NATIVE_APP` | installed app | Environment-only bootstrap override for the native executable's app; not read from Codex config |
 | `GHOSTTY_NOTIFY_MENU_BAR` | `1` | Resident-process setting; false-like values hide its menu bar item |
 | `GHOSTTY_NOTIFY_SPACE_TRAVEL` | switch | Resident-process and `--focus` setting; `walk` makes a jump to another Space press the "Move left/right a space" shortcut instead of switching straight there |
-| `GHOSTTY_NOTIFY_HOOK_DEADLINE` | `12` | Seconds before a hook process gives up and exits successfully; clamped to 1–120 |
+| `GHOSTTY_NOTIFY_HOOK_DEADLINE` | `12` | Seconds before a hook process gives up and exits successfully; clamped to 1–120. Without the app, the launcher drains its input for at most this long, in whole seconds |
 | `GHOSTTY_NOTIFY_APP_NAME` | `Claude` | App name in Claude notifications; Codex is always `Codex` |
 | `GHOSTTY_NOTIFY_GROUP_PREFIX` | `ghostty-notify` | Group prefix for external-backend delivery and removal; Codex defaults to `codex-ghostty-notify` |
 | `GHOSTTY_NOTIFY_SESSION_DIR` | `<notifications>/ghostty-sessions` | Per-session state; `<notifications>` is `~/.claude/notifications` or `$CODEX_HOME/notifications` |
@@ -443,6 +443,9 @@ What the notification is able to say, and how it finds the tab:
   tab. So no tab could be found and the marker was left on the pane. Without a tab a
   click could only bring Ghostty forward, and a tmux session used from another
   machine over ssh would put the banner on a screen nobody is looking at.
+  The skip lives in the app (0.12.3 and later): a plugin update alone leaves an
+  older app in place, which still writes the marker, so update the app too
+  (the setup command in [Install](#manual-install) replaces it).
 - The resident app uses its own notification identity, exact per-session
   withdrawal, activation events and a menu bar list of waiting sessions.
 - A click's jump is checked, not assumed: after focusing the tab the resident
