@@ -48,13 +48,36 @@ if [[ -z "$native_problem" && -z "${TMUX:-}" && "${2:-}" == claude \
     native_warn=1
 fi
 native_session=""
+# The hook deadline holds here too, as in the app (NativeLifecycle.budget):
+# default 12 s, clamped to 1-120, in whole seconds, since /bin/bash 3.2 reads
+# no fractional -t. A caller that writes and keeps the pipe open must not
+# hold the CLI past it.
+native_deadline=12
+if [[ "${GHOSTTY_NOTIFY_HOOK_DEADLINE:-}" =~ ^([0-9]+)(\.[0-9]*)?$ ]]; then
+    native_deadline=${BASH_REMATCH[1]}
+    if ((${#native_deadline} > 3)); then
+        native_deadline=120
+    else
+        native_deadline=$((10#$native_deadline))
+        ((native_deadline < 1)) && native_deadline=1
+        ((native_deadline > 120)) && native_deadline=120
+    fi
+fi
+native_end=$((SECONDS + native_deadline))
 # Drain even on failure so the CLI never gets EPIPE. No jq or quiet fallback.
 if [[ ! -t 0 ]]; then
-    while IFS= read -r native_line || [[ -n "$native_line" ]]; do
+    while native_left=$((native_end - SECONDS)); ((native_left > 0)); do
+        native_line=""
+        IFS= read -r -t "$native_left" native_line
+        native_read=$?
+        # Over 128: timed out, whatever partial line it holds is dropped.
+        ((native_read > 128)) && break
         if [[ -n "$native_warn" && -z "$native_session" &&
             "$native_line" =~ \"session_id\"[[:space:]]*:[[:space:]]*\"([0-9A-Fa-f-]+)\" ]]; then
             native_session="${BASH_REMATCH[1]}"
         fi
+        # Non-zero below 129: end of input, after a last line without newline.
+        ((native_read == 0)) || break
     done
 fi
 printf 'ghostty-notify: %s.\n' "${native_problem:-native runtime missing or too old; build and install ClaudeGhosttyNotify.app}" >&2

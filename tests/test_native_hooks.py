@@ -308,6 +308,29 @@ class NativeHookTests(unittest.TestCase):
         self.assertIn("native runtime missing", result.stderr)
         self.assertFalse(self.state().exists())
 
+    def test_a_missing_app_does_not_hold_an_open_pipe_past_the_deadline(self):
+        # Issue #102. The fallback drain waits for end of input; a caller that
+        # writes the payload and keeps the pipe open used to hold it forever.
+        env = {**self.env, **self.missing_app(), "GHOSTTY_NOTIFY_HOOK_DEADLINE": "1"}
+        hook = self.hooks / "ghostty-round-reset.sh"
+        started = time.monotonic()
+        proc = subprocess.Popen([str(self.bin / "claude"), "/bin/bash", str(hook)],
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True, env=env)
+        self.addCleanup(lambda: proc.poll() is None and proc.kill())
+        proc.stdin.write(json.dumps(self.prompt(SID)) + "\n")
+        proc.stdin.flush()
+        try:
+            proc.wait(timeout=6)
+        except subprocess.TimeoutExpired:
+            self.fail("the hook was still waiting on an open pipe after 6 seconds")
+        elapsed = time.monotonic() - started
+        self.assertEqual(proc.returncode, 0)
+        self.assertLess(elapsed, 4)
+        # What it read before the deadline still counts: the line was whole.
+        self.assertIn("is not installed", json.loads(proc.stdout.read())["systemMessage"])
+        proc.stdin.close()
+
     def missing_app(self):
         # A private TMPDIR: the once-per-session marker lives there, and one
         # left by an earlier run would silence the first prompt of this one.
