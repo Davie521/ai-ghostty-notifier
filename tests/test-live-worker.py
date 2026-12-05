@@ -123,6 +123,14 @@ class LiveWorker(suite.NativeHookTests):
 
 
 def main():
+    # Under default tmux settings a marker written to a pane stays the pane's
+    # title and never reaches the Ghostty tab: every run would fail to bind,
+    # and the cleanup would clear the pane's title. This check needs a plain
+    # Ghostty tab either way.
+    if os.environ.get("TMUX") and not os.environ.get("GHOSTTY_NOTIFY_TTY"):
+        print("Inside tmux: set GHOSTTY_NOTIFY_TTY to the terminal of a plain Ghostty tab",
+              file=sys.stderr)
+        return 2
     if not TTY.startswith("/dev/"):
         print("Run inside a Ghostty tab, or set GHOSTTY_NOTIFY_TTY to its terminal device", file=sys.stderr)
         return 2

@@ -229,7 +229,9 @@ What only the user can see: whether that banner appeared, titled
 was in front when you ran it, which is yours if they are watching you. Ask
 them. The full proof comes after they restart their sessions: a task that runs
 longer than three minutes, with them switched away from Ghostty, has to end in a
-banner whose **Go to tab** lands on that session's own tab.
+banner whose **Go to tab** lands on that session's own tab. Run that task in a
+plain Ghostty tab, not inside tmux: sessions inside tmux get no notifications,
+so the banner would never come and the install would look broken.
 
 Do **not** run `tests/test-live-binding.sh` or `tests/test-live-worker.py` in
 your own tab. They use a tab's title as their fixture, and a working CLI rewrites
