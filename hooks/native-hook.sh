@@ -49,35 +49,40 @@ if [[ -z "$native_problem" && -z "${TMUX:-}" && "${2:-}" == claude \
 fi
 native_session=""
 # The hook deadline holds here too, as in the app (NativeLifecycle.budget):
-# default 12 s, clamped to 1-120, in whole seconds, since /bin/bash 3.2 reads
-# no fractional -t. A caller that writes and keeps the pipe open must not
-# hold the CLI past it.
-native_deadline=12
-if [[ "${GHOSTTY_NOTIFY_HOOK_DEADLINE:-}" =~ ^([0-9]+)(\.[0-9]*)?$ ]]; then
-    native_deadline=${BASH_REMATCH[1]}
-    if ((${#native_deadline} > 3)); then
-        native_deadline=120
-    else
-        native_deadline=$((10#$native_deadline))
-        ((native_deadline < 1)) && native_deadline=1
-        ((native_deadline > 120)) && native_deadline=120
-    fi
+# default 12 s, clamped to 1-120, for the drain below and what follows it. One
+# timer for all of it, so a line arriving late cannot restart the clock. (A
+# write blocked on a full stderr pipe defers the signal until it returns; the
+# CLI's own hook timeout bounds that.) Its
+# end is SIGTERM, answered with exit 0; a drain cut short this way says
+# nothing about the missing app (a CLI closes the pipe at once, so in practice
+# the drain ends first). awk parses the setting the way Swift's
+# Double does for decimal spellings (0001, .5, +1, 1e1).
+native_deadline=$(/usr/bin/awk -v v="${GHOSTTY_NOTIFY_HOOK_DEADLINE:-}" 'BEGIN {
+    if (v !~ /^[+-]?([0-9]+[.]?[0-9]*|[.][0-9]+)([eE][+-]?[0-9]+)?$/) { print 12; exit }
+    v += 0; if (v < 1) v = 1; if (v > 120) v = 120; print v }' 2>/dev/null)
+[[ -n "$native_deadline" ]] || native_deadline=12
+native_hook=$$
+native_watchdog=""
+trap 'exit 0' TERM
+trap '[[ -n "$native_watchdog" ]] && kill "$native_watchdog" 2>/dev/null' EXIT
+# One process, so the EXIT trap above always reaches it (a subshell with its
+# own sleep child could be killed before it took care of that child, which
+# then lived on). It signals only the hook that is still its parent, never a
+# reused pid. Its descriptors go to /dev/null: holding the hook's stdout or
+# stderr open would keep the CLI waiting on the pipe. No perl, no bound.
+if [[ -x /usr/bin/perl ]]; then
+    /usr/bin/perl -e 'select(undef, undef, undef, $ARGV[0]);
+        kill("TERM", $ARGV[1]) if getppid() == $ARGV[1]' \
+        "$native_deadline" "$native_hook" </dev/null >/dev/null 2>&1 &
+    native_watchdog=$!
 fi
-native_end=$((SECONDS + native_deadline))
 # Drain even on failure so the CLI never gets EPIPE. No jq or quiet fallback.
 if [[ ! -t 0 ]]; then
-    while native_left=$((native_end - SECONDS)); ((native_left > 0)); do
-        native_line=""
-        IFS= read -r -t "$native_left" native_line
-        native_read=$?
-        # Over 128: timed out, whatever partial line it holds is dropped.
-        ((native_read > 128)) && break
+    while IFS= read -r native_line || [[ -n "$native_line" ]]; do
         if [[ -n "$native_warn" && -z "$native_session" &&
             "$native_line" =~ \"session_id\"[[:space:]]*:[[:space:]]*\"([0-9A-Fa-f-]+)\" ]]; then
             native_session="${BASH_REMATCH[1]}"
         fi
-        # Non-zero below 129: end of input, after a last line without newline.
-        ((native_read == 0)) || break
     done
 fi
 printf 'ghostty-notify: %s.\n' "${native_problem:-native runtime missing or too old; build and install ClaudeGhosttyNotify.app}" >&2
