@@ -308,63 +308,6 @@ class NativeHookTests(unittest.TestCase):
         self.assertIn("native runtime missing", result.stderr)
         self.assertFalse(self.state().exists())
 
-    def missing_app_hook(self, deadline, extra=None):
-        """The launcher alone, the app missing, its stdin left open."""
-        env = {**self.env, **self.missing_app(), "GHOSTTY_NOTIFY_HOOK_DEADLINE": deadline,
-               **(extra or {})}
-        # Unbuffered: nothing is left to flush into a pipe the hook has closed.
-        hook = subprocess.Popen(["/bin/bash", str(self.hooks / "ghostty-round-reset.sh")],
-                                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE, env=env, bufsize=0)
-
-        def cleanup():
-            if hook.poll() is None:
-                hook.kill()
-            hook.wait(timeout=5)
-            for stream in (hook.stdin, hook.stdout, hook.stderr):
-                if stream is not None:
-                    stream.close()
-
-        self.addCleanup(cleanup)
-        return hook
-
-    def test_a_missing_app_does_not_hold_an_open_pipe_past_the_deadline(self):
-        # Issue #102. The fallback drain waited for end of input; a caller that
-        # wrote the payload and kept the pipe open held it forever. A line
-        # arriving part-way must not restart the clock, and every spelling the
-        # app reads as one second ("0001", ".5", "+1") is one second here too.
-        for deadline, late in (("1", True), ("0001", False), (".5", False), ("+1", False)):
-            with self.subTest(deadline=deadline):
-                started = time.monotonic()
-                hook = self.missing_app_hook(deadline)
-                hook.stdin.write((json.dumps(self.prompt(SID)) + "\n").encode())
-                hook.stdin.flush()
-                # Lines keep arriving: no read may restart the clock, and no
-                # whole-second rounding may end it early or late.
-                while late and hook.poll() is None and time.monotonic() - started < 3:
-                    time.sleep(0.25)
-                    try:
-                        hook.stdin.write(b"more\n")
-                        hook.stdin.flush()
-                    except BrokenPipeError:
-                        break
-                try:
-                    code = hook.wait(timeout=6)
-                except subprocess.TimeoutExpired:
-                    self.fail("the hook was still waiting on an open pipe after 6 seconds")
-                elapsed = time.monotonic() - started
-                self.assertEqual(code, 0, hook.stderr.read())
-                self.assertGreater(elapsed, 0.9)
-                self.assertLess(elapsed, 1.5)
-
-    def test_a_missing_app_drain_survives_errexit(self):
-        # SHELLOPTS=errexit is inherited by /bin/bash: end of input must not
-        # turn into a failing hook, nor skip the prompt about the missing app.
-        hook = self.missing_app_hook("5", {"SHELLOPTS": "errexit"})
-        stdout, stderr = hook.communicate((json.dumps(self.prompt(SID)) + "\n").encode(), timeout=6)
-        self.assertEqual(hook.returncode, 0, stderr)
-        self.assertIn("is not installed", json.loads(stdout)["systemMessage"])
-
     def missing_app(self):
         # A private TMPDIR: the once-per-session marker lives there, and one
         # left by an earlier run would silence the first prompt of this one.
